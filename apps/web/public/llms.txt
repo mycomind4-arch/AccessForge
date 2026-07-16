@@ -2,7 +2,7 @@
 
 > Automated accessibility scoring and remediation for PDF, Word, PowerPoint, and Excel files, built by AccessForge.
 
-This web application analyzes PDF (.pdf), Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents for accessibility and produces a detailed audit report: a weighted 0-100 score (A-F grade) plus a separate, binary WCAG 2.2 Level AA conformance verdict, scored against WCAG 2.2 Level AA, ADA Title II, and Illinois IITAA 2.1 requirements.
+This web application analyzes PDF (.pdf), Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents for accessibility and produces a detailed audit report: a weighted 0-100 score (A-F grade) plus a separate, binary WCAG 2.2 Level AA conformance verdict, using WCAG-aligned checks with ADA Title II context and explicit manual-review indicators.
 
 ## What it does
 
@@ -38,13 +38,12 @@ Approximate category weights by format:
 
 - WCAG 2.2 Level AA (a strict superset of WCAG 2.1 AA; every machine-checkable criterion carries forward unchanged from 2.1 into 2.2)
 - ADA Title II (effective April 2026)
-- Illinois IITAA 2.1 (§E205.4)
 - Section 508
 - PDF/UA (ISO 14289-1) — PDF only, not applicable to Word/PowerPoint/Excel
 
 ## API
 
-The application exposes a REST API. Protected endpoints accept a session cookie or a Bearer personal access token (`fap_` prefix); the public deployment currently runs with auth disabled, so no credential is required.
+The application exposes a REST API. Protected endpoints accept a session cookie or a Bearer personal access token (`fap_` prefix). Authentication is deployment-configurable and disabled by default.
 
 - POST /api/analyze - Upload a PDF, Word, PowerPoint, or Excel file for analysis (multipart/form-data, field: "file", max 15 MB)
 - POST /api/analyze-url - Audit a document (any of the four formats) by URL instead of upload (JSON body: `{ "url": "..." }`); returns the same result shape as /api/analyze
@@ -56,7 +55,7 @@ The application exposes a REST API. Protected endpoints accept a session cookie 
 
 ## Links
 
-- Website: http://localhost:5102
+- Website: deployment-specific (`http://localhost:5102` by default)
 - Source: https://github.com/mycomind4-arch/AccessForge
 - Organization: https://github.com/mycomind4-arch/AccessForge
 
