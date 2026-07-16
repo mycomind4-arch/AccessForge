@@ -478,64 +478,41 @@ describe("adminMiddleware", () => {
 });
 
 // ---------------------------------------------------------------------------
-// isAllowedEmail — tested via the auth route module
+// Configured email-domain allowlist
 // ---------------------------------------------------------------------------
 
-describe("isAllowedEmail (via auth route)", () => {
-  // isAllowedEmail is not exported, but we can test the regex from the config
-  // and the domain logic by importing AUTH directly.
+describe("buildAllowedEmailRegex", () => {
+  it("accepts configured domains and their subdomains case-insensitively", async () => {
+    const { buildAllowedEmailRegex } = await import("#config");
+    const allowed = buildAllowedEmailRegex("example.org, district.gov");
 
-  // We import the regex from config and test it directly since the function
-  // is private to the auth route module.
-  let ALLOWED_EMAIL_REGEX: RegExp;
-
-  beforeEach(async () => {
-    const config = await import("#config");
-    ALLOWED_EMAIL_REGEX = config.AUTH.ALLOWED_EMAIL_REGEX;
+    expect(allowed.test("user@example.org")).toBe(true);
+    expect(allowed.test("user@sub.example.org")).toBe(true);
+    expect(allowed.test("User@DEPT.DISTRICT.GOV")).toBe(true);
   });
 
-  it("accepts user@illinois.gov", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("user@illinois.gov")).toBe(true);
+  it("rejects lookalikes, unrelated domains, and malformed addresses", async () => {
+    const { buildAllowedEmailRegex } = await import("#config");
+    const allowed = buildAllowedEmailRegex("example.org");
+
+    expect(allowed.test("user@notexample.org")).toBe(false);
+    expect(allowed.test("user@example.org.evil.com")).toBe(false);
+    expect(allowed.test("user@gmail.com")).toBe(false);
+    expect(allowed.test("@example.org")).toBe(false);
+    expect(allowed.test("userexample.org")).toBe(false);
   });
 
-  it("accepts user@icjia.illinois.gov (subdomain)", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("user@icjia.illinois.gov")).toBe(true);
+  it("ignores invalid domain entries and fails closed when none remain", async () => {
+    const { buildAllowedEmailRegex } = await import("#config");
+
+    expect(buildAllowedEmailRegex("").test("user@example.org")).toBe(false);
+    expect(buildAllowedEmailRegex("https://example.org,*,localhost").test("user@example.org")).toBe(
+      false,
+    );
   });
 
-  it("accepts user@dhs.illinois.gov (another subdomain)", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("user@dhs.illinois.gov")).toBe(true);
-  });
-
-  it("accepts user@deep.sub.illinois.gov (deep subdomain)", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("user@deep.sub.illinois.gov")).toBe(true);
-  });
-
-  it("is case insensitive", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("User@ILLINOIS.GOV")).toBe(true);
-  });
-
-  it("rejects user@gmail.com", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("user@gmail.com")).toBe(false);
-  });
-
-  it("rejects user@notillinois.gov", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("user@notillinois.gov")).toBe(false);
-  });
-
-  it("rejects user@illinois.gov.evil.com", () => {
-    // The regex anchors with $, so this should not match
-    expect(ALLOWED_EMAIL_REGEX.test("user@illinois.gov.evil.com")).toBe(false);
-  });
-
-  it("rejects empty string", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("")).toBe(false);
-  });
-
-  it("rejects email without @ sign", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("userillinois.gov")).toBe(false);
-  });
-
-  it("rejects @illinois.gov without local part", () => {
-    expect(ALLOWED_EMAIL_REGEX.test("@illinois.gov")).toBe(false);
+  it("accepts an optional leading @ in operator configuration", async () => {
+    const { buildAllowedEmailRegex } = await import("#config");
+    expect(buildAllowedEmailRegex("@example.org").test("user@example.org")).toBe(true);
   });
 });
