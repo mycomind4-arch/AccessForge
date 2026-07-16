@@ -1,0 +1,22 @@
+services:
+  accessforge:
+    build:
+      context: .
+    image: accessforge:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PRODUCTION_URL: ${PRODUCTION_URL:-http://localhost:5102}
+      DB_PATH: /app/apps/api/data/audit.db
+      REMEDIATION_ENABLED: "false"
+      ANALYZE_URL_ALLOWED_HOSTS: ${ANALYZE_URL_ALLOWED_HOSTS:-}
+      API_PRIVILEGED_TOKEN: ${API_PRIVILEGED_TOKEN:-}
+    ports:
+      - "${ACCESSFORGE_WEB_PORT:-5102}:5102"
+      - "127.0.0.1:${ACCESSFORGE_API_PORT:-5103}:5103"
+    volumes:
+      - accessforge-data:/app/apps/api/data
+
+volumes:
+  accessforge-data:
+
