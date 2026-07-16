@@ -31,8 +31,10 @@ export interface Publication {
   tags: string[] | null;
 }
 
-export async function fetchPublications(): Promise<Publication[]> {
-  if (!PUBLIST.GRAPHQL_ENDPOINT) {
+export async function fetchPublications(
+  endpoint = PUBLIST.GRAPHQL_ENDPOINT,
+): Promise<Publication[]> {
+  if (!endpoint) {
     throw new Error(
       "PUBLIST_GRAPHQL_ENDPOINT is required when running the publist command.",
     );
@@ -55,7 +57,7 @@ export async function fetchPublications(): Promise<Publication[]> {
       }
     }`;
 
-    const resp = await fetch(PUBLIST.GRAPHQL_ENDPOINT, {
+    const resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query }),
