@@ -82,7 +82,7 @@ Monthly monitoring is successful when the customer can identify new, fixed, regr
 
 ## Near-term roadmap
 
-1. Remove the remaining upstream ICJIA-specific defaults and make authentication/allowed domains environment-configurable.
+1. Validate the baseline-audit offer with three paying customers and record delivery time, false-positive rate, and repeat-purchase intent.
 2. Add a monitored-target model with dated baselines and explicit scan-to-scan diffs.
 3. Add organization boundaries, roles, export/delete controls, and tested backup/restore.
 4. Add managed scheduling and notifications.
