@@ -1,0 +1,62 @@
+name: Container
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - compose.yaml
+      - .dockerignore
+      - .env.example
+      - scripts/start-container.sh
+      - pnpm-lock.yaml
+      - .github/workflows/container.yml
+  pull_request:
+    paths:
+      - Dockerfile
+      - compose.yaml
+      - .dockerignore
+      - .env.example
+      - scripts/start-container.sh
+      - pnpm-lock.yaml
+      - .github/workflows/container.yml
+
+jobs:
+  smoke:
+    name: Build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build --tag accessforge:ci .
+
+      - name: Start container
+        run: >-
+          docker run --detach --name accessforge-ci
+          --publish 5102:5102 --publish 5103:5103
+          accessforge:ci
+
+      - name: Verify API and web
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..60}; do
+            if curl --fail --silent --show-error http://127.0.0.1:5103/api/health >/dev/null; then
+              curl --fail --silent --show-error http://127.0.0.1:5102/ >/dev/null
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs accessforge-ci
+          exit 1
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs accessforge-ci
+
+      - name: Remove container
+        if: always()
+        run: docker rm --force accessforge-ci || true
