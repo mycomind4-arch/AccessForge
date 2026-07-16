@@ -79,6 +79,10 @@ describe("hasSupportedExtension", () => {
 });
 
 describe("fetchPublications: extension filtering", () => {
+  it("fails clearly when the publication endpoint is not configured", async () => {
+    await expect(fetchPublications("")).rejects.toThrow("PUBLIST_GRAPHQL_ENDPOINT is required");
+  });
+
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
@@ -103,7 +107,7 @@ describe("fetchPublications: extension filtering", () => {
     ];
     stubFetchOnce(pubs);
 
-    const result = await fetchPublications();
+    const result = await fetchPublications("https://api.example.test/graphql");
 
     expect(result.map((p) => p.fileURL)).toEqual(["https://x/a.pdf", "https://x/b.pdf"]);
   });
@@ -119,7 +123,7 @@ describe("fetchPublications: extension filtering", () => {
     ];
     stubFetchOnce(pubs);
 
-    const result = await fetchPublications();
+    const result = await fetchPublications("https://api.example.test/graphql");
 
     expect(result.map((p) => p.id)).toEqual(["1", "2", "3", "4"]);
   });
@@ -131,7 +135,7 @@ describe("fetchPublications: extension filtering", () => {
     ];
     stubFetchOnce(pubs);
 
-    const result = await fetchPublications();
+    const result = await fetchPublications("https://api.example.test/graphql");
 
     expect(result).toHaveLength(1);
   });
