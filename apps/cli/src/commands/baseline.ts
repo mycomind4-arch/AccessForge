@@ -98,6 +98,9 @@ ${BOLD}Output:${RESET}
 
 function normalizeApiBase(value: string): string {
   const parsed = new URL(value);
+  if (parsed.username || parsed.password) {
+    throw new Error("--api must not contain embedded credentials");
+  }
   const local =
     parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
   if (parsed.protocol !== "https:" && !(local && parsed.protocol === "http:")) {
