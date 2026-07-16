@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "product": "AccessForge",
+  "capturedAt": "2026-07-16",
+  "upstreams": [
+    {
+      "name": "ICJIA File Accessibility Audit",
+      "repository": "https://github.com/ICJIA/file-accessibility-audit",
+      "commit": "42abec6de5dafbfe4229247c21699c16c1ab0b72",
+      "version": "1.34.0",
+      "license": "MIT",
+      "localImportCommit": "3e0c10a6528aa6347aafbdf15f43bee16bc48916",
+      "verification": {
+        "matchingFiles": [
+          ".github/workflows/ci.yml",
+          "CHANGELOG.md",
+          "apps/api/src/index.ts",
+          "packages/analyzer/package.json",
+          "pnpm-lock.yaml"
+        ],
+        "method": "Blob/content equality checked between the upstream revision and the local import commit. Branding files intentionally differ."
+      }
+    }
+  ],
+  "dependencyLock": {
+    "file": "pnpm-lock.yaml",
+    "lockfileVersion": "9.0",
+    "installCommand": "pnpm install --frozen-lockfile"
+  },
+  "updatePolicy": "Review upstream commits and licenses, run the full quality gate, then update this file in the same change as an intentional upstream sync."
+}
+
