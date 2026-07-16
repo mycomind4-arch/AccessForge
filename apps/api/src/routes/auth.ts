@@ -14,14 +14,7 @@ const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-do-not-use-in-productio
 const isProduction = process.env.NODE_ENV === "production";
 
 function isAllowedEmail(email: string): boolean {
-  if (AUTH.ALLOWED_EMAIL_REGEX.test(email)) return true;
-  // In development, allow extra domains from env
-  if (!isProduction && process.env.ALLOWED_DOMAINS) {
-    const extraDomains = process.env.ALLOWED_DOMAINS.split(",").map((d) => d.trim());
-    const emailDomain = email.split("@")[1]?.toLowerCase();
-    return extraDomains.some((d) => emailDomain === d || emailDomain?.endsWith(`.${d}`));
-  }
-  return false;
+  return AUTH.ALLOWED_EMAIL_REGEX.test(email);
 }
 
 function logEvent(
@@ -57,7 +50,7 @@ router.post("/request", authRequestLimiter, async (req: Request, res: Response) 
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!isAllowedEmail(normalizedEmail)) {
-      res.status(400).json({ error: "Only @illinois.gov email addresses are allowed" });
+      res.status(400).json({ error: "This email domain is not authorized" });
       return;
     }
 
