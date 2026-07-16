@@ -22,41 +22,16 @@ export const FETCH_TIMEOUT_MS = 30_000;
 // URL allowlist
 // ---------------------------------------------------------------------------
 // Keep this conservative — a permissive allowlist turns this endpoint into an
-// SSRF vector. Only ICJIA-owned domains are in the default set; operators can
-// extend via the ANALYZE_URL_ALLOWED_HOSTS env var (comma-separated hostnames).
-
-// Each entry matches the host exactly OR any subdomain of it (the
-// matcher below uses `host === ah || host.endsWith('.' + ah)`). So
-// a bare 'illinois.gov' entry covers illinois.gov itself plus every
-// state subdomain (`icjia.illinois.gov`, `idph.illinois.gov`, etc.).
-// Operators can extend at runtime via the ANALYZE_URL_ALLOWED_HOSTS
-// env var (comma-separated hostnames).
-const DEFAULT_ALLOWED_HOSTS = [
-  // Illinois state government — covers every *.illinois.gov agency
-  // hosting PDFs (huge fleet surface).
-  "illinois.gov",
-  // ICJIA owned/operated domains
-  "icjia.cloud",
-  "icjia.app",
-  "icjia-api.cloud",
-  // Partner / program domains
-  "ilheals.com",
-  // Specific subdomains kept for documentation; the bare-domain
-  // entries above already cover them. Listed so operators reading
-  // the source can see what's known-good without grepping logs.
-  "icjia.illinois.gov",
-  "dvfr.icjia-api.cloud",
-  "i2i.icjia-api.cloud",
-  "vpp.icjia-api.cloud",
-  "infonet.icjia-api.cloud",
-];
+// SSRF proxy. A fresh AccessForge deployment has no allowed remote hosts.
+// Operators must opt in through ANALYZE_URL_ALLOWED_HOSTS (comma-separated
+// base hostnames). Each entry matches the exact host and its subdomains.
 
 function getAllowedHosts(): Set<string> {
   const fromEnv = (process.env.ANALYZE_URL_ALLOWED_HOSTS ?? "")
     .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return new Set([...DEFAULT_ALLOWED_HOSTS, ...fromEnv]);
+    .map((host) => host.trim().toLowerCase().replace(/\.$/, ""))
+    .filter((host) => /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(host));
+  return new Set(fromEnv);
 }
 
 export function isAllowedUrl(rawUrl: string): { ok: boolean; reason?: string; parsed?: URL } {
@@ -90,6 +65,13 @@ export function isAllowedUrl(rawUrl: string): { ok: boolean; reason?: string; pa
   }
 
   const allowed = getAllowedHosts();
+  if (allowed.size === 0) {
+    return {
+      ok: false,
+      reason: "no URL hosts are configured; set ANALYZE_URL_ALLOWED_HOSTS",
+      parsed,
+    };
+  }
   // Allow exact match OR subdomain match against each allowlisted host
   let matched = false;
   for (const ah of allowed) {
