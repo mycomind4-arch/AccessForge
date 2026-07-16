@@ -10,6 +10,8 @@ import {
   renderResultsCsv,
   sha256Text,
   summarizeResults,
+  type BaselineComparison,
+  type BaselineManifest,
   type BaselinePriority,
   type BaselineResult,
   type BaselineRun,
@@ -257,7 +259,7 @@ export async function runBaseline(argv: string[]): Promise<void> {
   }
 
   let manifestText: string;
-  let manifest;
+  let manifest: BaselineManifest;
   let apiBaseUrl: string;
   try {
     manifestText = readFileSync(manifestPath, "utf-8");
@@ -313,7 +315,7 @@ export async function runBaseline(argv: string[]): Promise<void> {
     results,
   };
 
-  let comparison;
+  let comparison: BaselineComparison | undefined;
   if (args.previous) {
     try {
       comparison = compareBaselines(loadPrevious(args.previous), run);
