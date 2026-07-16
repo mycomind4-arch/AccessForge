@@ -1,0 +1,207 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/* ==========================================================================
+   Font Size Overrides
+   Bump Tailwind's default text size scale up one tier for readability.
+   xs: 12px→14px, sm: 14px→16px, base: 16px→17px, lg: 18px→20px
+   ========================================================================== */
+@theme {
+  --font-size-xs: 1.0625rem;
+  --font-size-xs--line-height: 1.5rem;
+  --font-size-sm: 1.1875rem;
+  --font-size-sm--line-height: 1.75rem;
+  --font-size-base: 1.3125rem;
+  --font-size-base--line-height: 1.875rem;
+  --font-size-lg: 1.4375rem;
+  --font-size-lg--line-height: 2rem;
+}
+
+/* ==========================================================================
+   Theme CSS Variables
+   Dark mode values are the root defaults. Light mode overrides via html.light.
+   The @nuxt/color-mode module adds "dark" or "light" class to <html>.
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --surface-body: #0a0a0a;
+  --surface-card: #111111;
+  --surface-card-alt: #141414;
+  --surface-hover: #1a1a1a;
+  --surface-deep: #0d0d0d;
+  --surface-icon: #222222;
+  --surface-card-50: rgba(17, 17, 17, 0.5);
+
+  /* Borders */
+  --border: #222222;
+  --border-alt: #2a2a2a;
+  --border-input: #333333;
+  --border-hover: #555555;
+  --border-subtle: #1a1a1a;
+
+  /* Text */
+  --text-heading: #ffffff;
+  --text-primary: #f5f5f5;
+  --text-secondary: #d4d4d4;
+  --text-muted: #a3a3a3;
+
+  /* Links */
+  --link: #60a5fa;
+  --link-hover: #93c5fd;
+
+  /* Accents */
+  --accent-green: #4ade80;
+  --accent-orange: #fb923c;
+
+  /* Status text (alert boxes) */
+  --status-error: #f87171;
+  --status-warning-orange: #fdba74;
+  --status-warning-yellow: #fde68a;
+  --status-success: #86efac;
+
+  /* Finding icons */
+  --icon-pass: #22c55e;
+  --icon-fail: #ef4444;
+  --icon-na: #eab308;
+  --icon-info: #60a5fa;
+
+  /* Report action hover */
+  --report-hover-text: #4ade80;
+}
+
+html.light {
+  --surface-body: #f9fafb;
+  --surface-card: #ffffff;
+  --surface-card-alt: #f3f4f6;
+  --surface-hover: #f3f4f6;
+  --surface-deep: #f9fafb;
+  --surface-icon: #e5e7eb;
+  --surface-card-50: rgba(255, 255, 255, 0.7);
+
+  --border: #e5e7eb;
+  --border-alt: #d1d5db;
+  --border-input: #d1d5db;
+  --border-hover: #9ca3af;
+  --border-subtle: #f3f4f6;
+
+  --text-heading: #111827;
+  --text-primary: #1f2937;
+  --text-secondary: #374151;
+  --text-muted: #4b5563;
+
+  --link: #2563eb;
+  --link-hover: #1d4ed8;
+
+  --accent-green: #15803d;
+  --accent-orange: #c2410c;
+
+  --status-error: #dc2626;
+  --status-warning-orange: #c2410c;
+  --status-warning-yellow: #92400e;
+  --status-success: #15803d;
+
+  --icon-pass: #15803d;
+  --icon-fail: #dc2626;
+  --icon-na: #b45309;
+  --icon-info: #2563eb;
+
+  --report-hover-text: #15803d;
+}
+
+/* Body base */
+body {
+  background-color: var(--surface-body);
+  color: var(--text-primary);
+}
+
+/* Report action buttons: green on hover */
+.report-actions button:hover {
+  background-color: rgba(34, 197, 94, 0.15) !important;
+  color: var(--report-hover-text) !important;
+  border-color: rgba(34, 197, 94, 0.3) !important;
+}
+
+/* Mobile nav slide transition */
+.slide-down-enter-active,
+.slide-down-leave-active {
+  transition:
+    max-height 200ms ease,
+    opacity 200ms ease;
+  overflow: hidden;
+}
+.slide-down-enter-from,
+.slide-down-leave-to {
+  max-height: 0;
+  opacity: 0;
+}
+.slide-down-enter-to,
+.slide-down-leave-from {
+  max-height: 300px;
+  opacity: 1;
+}
+
+/* Smooth transitions for interactive elements */
+* {
+  transition-property: color, background-color, border-color, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+
+/* -----------------------------------------------------------------
+ * Print stylesheet — used when the user picks the "PDF (browser
+ * print)" export from the report toolbar. Hides chrome, switches to
+ * a light color scheme so ink-on-paper / save-to-PDF output is
+ * legible, lets long-form content paginate naturally, and keeps
+ * headings + section blocks from breaking awkwardly across pages.
+ * --------------------------------------------------------------- */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  /* Hide the global site chrome that adds no value on paper. */
+  header[role="banner"],
+  nav,
+  footer[role="contentinfo"],
+  .print-hide,
+  button {
+    display: none !important;
+  }
+  /* Open all <details> on print so collapsed content prints too. */
+  details > summary {
+    display: none !important;
+  }
+  details {
+    display: block !important;
+  }
+  /* Let mermaid SVGs scale to their container instead of being
+     cropped at the viewport viewBox width. */
+  .mermaid-host > svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  /* Avoid awkward page breaks in the middle of a heading or card. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  section,
+  article,
+  .rounded-xl,
+  .rounded-lg {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  /* Show the URL after each link so paper readers can find the
+     reference. Skip for fragment-only in-page anchors. */
+  a[href^="http"]:after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    color: #555555;
+  }
+}
