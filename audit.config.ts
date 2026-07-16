@@ -230,7 +230,7 @@ export const DEPLOY = {
    * SAFE TO CHANGE: Yes — update when migrating to a new domain.
    * ALSO UPDATE: nginx config, DNS A record, Let's Encrypt cert.
    */
-  PRODUCTION_URL: "https://audit.icjia.app",
+  PRODUCTION_URL: process.env.PRODUCTION_URL || "http://localhost:5102",
 
   /**
    * Development frontend URL (Nuxt dev server).

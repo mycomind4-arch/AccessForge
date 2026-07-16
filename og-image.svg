@@ -149,7 +149,7 @@
   <rect x="0" y="530" width="1200" height="100" fill="#111111" opacity="0.6"/>
   <line x1="0" y1="530" x2="1200" y2="530" stroke="#222222" stroke-width="1"/>
   <text x="640" y="575" font-family="system-ui, -apple-system, sans-serif" font-size="14" fill="#555555" letter-spacing="3">ICJIA</text>
-  <text x="640" y="600" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#444444">Illinois Criminal Justice Information Authority</text>
+  <text x="640" y="600" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#444444">AccessForge</text>
 
   <!-- Divider between left preview and right content -->
   <line x1="600" y1="140" x2="600" y2="490" stroke="#222222" stroke-width="1" opacity="0.5"/>

@@ -1,6 +1,6 @@
-# ICJIA File Accessibility Audit
+# AccessForge Document Compliance
 
-> Automated accessibility scoring tool for PDF, Word, PowerPoint, and Excel files, built by the Illinois Criminal Justice Information Authority.
+> Automated accessibility scoring and remediation for PDF, Word, PowerPoint, and Excel files, built by AccessForge.
 
 This web application analyzes PDF (.pdf), Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents for accessibility and produces a detailed audit report: a weighted 0-100 score (A-F grade) plus a separate, binary WCAG 2.2 Level AA conformance verdict, scored against WCAG 2.2 Level AA, ADA Title II, and Illinois IITAA 2.1 requirements.
 
@@ -56,10 +56,9 @@ The application exposes a REST API. Protected endpoints accept a session cookie 
 
 ## Links
 
-- Website: https://audit.icjia.app
-- Source: https://github.com/ICJIA/file-accessibility-audit
-- FAQs: https://accessibility.icjia.app
-- Organization: https://icjia.illinois.gov
+- Website: http://localhost:5102
+- Source: https://github.com/mycomind4-arch/AccessForge
+- Organization: https://github.com/mycomind4-arch/AccessForge
 
 ## Optional: llms-full.txt
 

@@ -1,10 +1,10 @@
-# ICJIA File Accessibility Audit — Full Documentation
+# AccessForge Document Compliance — Full Documentation
 
 > Comprehensive reference for LLMs, AI agents, and automated tools.
 
 ## Overview
 
-The ICJIA File Accessibility Audit is a web application that analyzes PDF (.pdf), Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents for accessibility. The file format is detected from file content (magic bytes / package structure), never from the filename extension or a declared MIME type.
+The AccessForge Document Compliance is a web application that analyzes PDF (.pdf), Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents for accessibility. The file format is detected from file content (magic bytes / package structure), never from the filename extension or a declared MIME type.
 
 Each document is scored under a single methodology: a weighted, partial-credit 0-100 score (A-F grade) across the WCAG-aligned categories that apply to its format, plus a separate binary WCAG 2.2 Level AA conformance verdict computed independently of the weighted score. The score shows how close a document is and what to fix first; the conformance verdict is the honest pass/fail answer, because WCAG conformance is all-or-nothing per success criterion (one image missing alt text fails 1.1.1 outright) and a partial-credit score cannot itself be a conformance claim. Neither is a legal compliance determination — pair the audit with a human accessibility review (e.g., PAC 2024, Adobe Acrobat's Accessibility Full Check, or each Office app's built-in Accessibility Checker) for a definitive determination.
 
@@ -12,10 +12,10 @@ PDF analysis uses two complementary parsers: QPDF (a subprocess) for the tag/str
 
 PDFs can optionally be auto-remediated (tag structure added via QPDF + OpenDataLoader, with an optional veraPDF PDF/UA-1 conformance check) — this is a separate, PDF-only feature, disabled by default (`REMEDIATION_ENABLED=true` to turn it on), with its own audit-before-remediate gate and strict file-retention limits (output deleted on first download or a 30-minute TTL). Word, PowerPoint, and Excel are audit-only; there is no auto-remediation path for those formats.
 
-Website: https://audit.icjia.app
-Source: https://github.com/ICJIA/file-accessibility-audit
+Website: http://localhost:5102
+Source: https://github.com/mycomind4-arch/AccessForge
 FAQs: https://accessibility.icjia.app
-Organization: Illinois Criminal Justice Information Authority (https://icjia.illinois.gov)
+Organization: AccessForge (https://github.com/mycomind4-arch/AccessForge)
 
 ---
 
@@ -152,8 +152,8 @@ This is the schema of the downloadable **JSON export** (the "Export as JSON" act
   "reportMeta": {
     "generatedAt": "ISO 8601 timestamp",
     "generatedAtFormatted": "human-readable date",
-    "tool": "ICJIA File Accessibility Audit",
-    "toolUrl": "https://audit.icjia.app",
+    "tool": "AccessForge Document Compliance",
+    "toolUrl": "http://localhost:5102",
     "schemaVersion": "2.1"
   },
   "file": {
