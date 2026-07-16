@@ -18,7 +18,7 @@ vi.mock("nodemailer", () => ({
 
 // Store original env values
 const originalEnv: Record<string, string | undefined> = {};
-const envKeys = ["NODE_ENV", "SMTP_USER", "SMTP_PASS", "SMTP_HOST", "SMTP_PORT"];
+const envKeys = ["NODE_ENV", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "SMTP_HOST", "SMTP_PORT"];
 
 beforeEach(() => {
   for (const key of envKeys) {
@@ -76,6 +76,22 @@ describe("validateMailConfig", () => {
     expect(exitSpy).toHaveBeenCalledWith(1);
   });
 
+  it("calls process.exit(1) in production without SMTP_FROM", async () => {
+    process.env.NODE_ENV = "production";
+    process.env.SMTP_USER = "user@example.com";
+    process.env.SMTP_PASS = "secret123";
+    delete process.env.SMTP_FROM;
+
+    const exitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as any);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const { validateMailConfig } = await import("../mailer.js");
+    validateMailConfig();
+
+    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(errorSpy.mock.calls.flat().join(" ")).toContain("SMTP_FROM");
+  });
+
   it("warns but continues in development without SMTP credentials", async () => {
     process.env.NODE_ENV = "development";
     delete process.env.SMTP_USER;
@@ -91,7 +107,7 @@ describe("validateMailConfig", () => {
     expect(warnSpy).toHaveBeenCalled();
 
     const allWarnings = warnSpy.mock.calls.map((c) => c.join(" ")).join(" ");
-    expect(allWarnings).toContain("SMTP credentials not set");
+    expect(allWarnings).toContain("SMTP credentials or sender not set");
     expect(allWarnings).toContain("console");
   });
 
@@ -114,6 +130,7 @@ describe("validateMailConfig", () => {
     process.env.NODE_ENV = "development";
     process.env.SMTP_USER = "user@example.com";
     process.env.SMTP_PASS = "secret123";
+    process.env.SMTP_FROM = "AccessForge <no-reply@example.org>";
 
     const exitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as any);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -134,6 +151,7 @@ describe("validateMailConfig", () => {
     process.env.NODE_ENV = "production";
     process.env.SMTP_USER = "user@example.com";
     process.env.SMTP_PASS = "secret123";
+    process.env.SMTP_FROM = "AccessForge <no-reply@example.org>";
 
     const exitSpy = vi.spyOn(process, "exit").mockImplementation((() => {}) as any);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});

@@ -9,7 +9,19 @@ services:
       PRODUCTION_URL: ${PRODUCTION_URL:-http://localhost:5102}
       DB_PATH: /app/apps/api/data/audit.db
       REMEDIATION_ENABLED: "false"
+      AUTH_REQUIRE_LOGIN: ${AUTH_REQUIRE_LOGIN:-false}
+      ALLOWED_DOMAINS: ${ALLOWED_DOMAINS:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-mailgun}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
       ANALYZE_URL_ALLOWED_HOSTS: ${ANALYZE_URL_ALLOWED_HOSTS:-}
+      PUBLIST_GRAPHQL_ENDPOINT: ${PUBLIST_GRAPHQL_ENDPOINT:-}
+      IITAA_URL: ${IITAA_URL:-}
       API_PRIVILEGED_TOKEN: ${API_PRIVILEGED_TOKEN:-}
     ports:
       - "${ACCESSFORGE_WEB_PORT:-5102}:5102"
@@ -19,4 +31,3 @@ services:
 
 volumes:
   accessforge-data:
-

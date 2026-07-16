@@ -4,9 +4,8 @@ import { PUBLIST } from "#config";
 // Document types the accessibility scoring engine can audit end-to-end via
 // analyzeDocument's content-sniffing dispatcher (@file-audit/analyzer's
 // analyzer.ts) — the same four-extension allowlist apps/cli/src/commands/
-// audit.ts applies to direct file arguments. The ICJIA publications API has
-// historically returned only PDFs in practice, but a publication's fileURL
-// may point to any of these, so publist audits whichever it actually is
+// audit.ts applies to direct file arguments. A configured publications API may
+// return any of these, so publist audits whichever format it actually is
 // instead of hard-filtering to `.pdf`.
 export const SUPPORTED_EXTENSIONS = [".pdf", ".docx", ".pptx", ".xlsx"] as const;
 
@@ -32,7 +31,15 @@ export interface Publication {
   tags: string[] | null;
 }
 
-export async function fetchPublications(): Promise<Publication[]> {
+export async function fetchPublications(
+  endpoint = PUBLIST.GRAPHQL_ENDPOINT,
+): Promise<Publication[]> {
+  if (!endpoint) {
+    throw new Error(
+      "PUBLIST_GRAPHQL_ENDPOINT is required when running the publist command.",
+    );
+  }
+
   const all: Publication[] = [];
   let offset = 0;
 
@@ -50,7 +57,7 @@ export async function fetchPublications(): Promise<Publication[]> {
       }
     }`;
 
-    const resp = await fetch(PUBLIST.GRAPHQL_ENDPOINT, {
+    const resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ query }),

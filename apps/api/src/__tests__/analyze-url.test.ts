@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { isAllowedUrl } from "../services/urlPolicy.js";
 
 // ---------------------------------------------------------------------------
@@ -13,6 +13,17 @@ import { isAllowedUrl } from "../services/urlPolicy.js";
 // is covered once a test-DB convention is decided (see TODO in
 // bulk-from-inventory.test.ts).
 // ---------------------------------------------------------------------------
+
+const ORIGINAL_ALLOWED_HOSTS = process.env.ANALYZE_URL_ALLOWED_HOSTS;
+
+beforeEach(() => {
+  process.env.ANALYZE_URL_ALLOWED_HOSTS = "example.org, partner.test";
+});
+
+afterEach(() => {
+  if (ORIGINAL_ALLOWED_HOSTS === undefined) delete process.env.ANALYZE_URL_ALLOWED_HOSTS;
+  else process.env.ANALYZE_URL_ALLOWED_HOSTS = ORIGINAL_ALLOWED_HOSTS;
+});
 
 // ---------------------------------------------------------------------------
 // Helpers: minimal mock req/res
@@ -40,7 +51,7 @@ function makeRes() {
 
 describe("isAllowedUrl: scheme validation", () => {
   it("rejects ftp:// scheme", () => {
-    const r = isAllowedUrl("ftp://icjia.illinois.gov/a.pdf");
+    const r = isAllowedUrl("ftp://docs.example.org/a.pdf");
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/http/);
   });
@@ -51,12 +62,12 @@ describe("isAllowedUrl: scheme validation", () => {
   });
 
   it("accepts https://", () => {
-    const r = isAllowedUrl("https://icjia.illinois.gov/a.pdf");
+    const r = isAllowedUrl("https://docs.example.org/a.pdf");
     expect(r.ok).toBe(true);
   });
 
   it("accepts http://", () => {
-    const r = isAllowedUrl("http://icjia.illinois.gov/a.pdf");
+    const r = isAllowedUrl("http://docs.example.org/a.pdf");
     expect(r.ok).toBe(true);
   });
 });
@@ -100,27 +111,27 @@ describe("isAllowedUrl: SSRF prevention — private/local addresses", () => {
 });
 
 describe("isAllowedUrl: allowlist enforcement", () => {
-  it("rejects a public but non-ICJIA host", () => {
+  it("rejects a public but non-configured host", () => {
     const r = isAllowedUrl("https://example.com/a.pdf");
     expect(r.ok).toBe(false);
     expect(r.reason).toMatch(/allowlist/);
   });
 
-  it("accepts icjia.illinois.gov (exact match)", () => {
-    expect(isAllowedUrl("https://icjia.illinois.gov/a.pdf").ok).toBe(true);
+  it("accepts docs.example.org (exact match)", () => {
+    expect(isAllowedUrl("https://docs.example.org/a.pdf").ok).toBe(true);
   });
 
-  it("accepts subdomain of icjia-api.cloud", () => {
-    expect(isAllowedUrl("https://dvfr.icjia-api.cloud/a.pdf").ok).toBe(true);
+  it("accepts subdomain of example.org", () => {
+    expect(isAllowedUrl("https://files.example.org/a.pdf").ok).toBe(true);
   });
 
-  it("accepts a deep subdomain of icjia-api.cloud", () => {
-    expect(isAllowedUrl("https://docs.dvfr.icjia-api.cloud/a.pdf").ok).toBe(true);
+  it("accepts a deep subdomain of example.org", () => {
+    expect(isAllowedUrl("https://deep.files.example.org/a.pdf").ok).toBe(true);
   });
 
   it("rejects a hostname that only contains an allowed host as a substring (no subdomain)", () => {
-    // 'icjia-api.cloud.evil.com' must not match 'icjia-api.cloud'
-    const r = isAllowedUrl("https://icjia-api.cloud.evil.com/a.pdf");
+    // 'example.org.evil.com' must not match 'example.org'
+    const r = isAllowedUrl("https://example.org.evil.com/a.pdf");
     expect(r.ok).toBe(false);
   });
 
@@ -135,27 +146,27 @@ describe("isAllowedUrl: allowlist enforcement", () => {
     }
   });
 
-  it("accepts any *.illinois.gov subdomain (covers state agencies)", () => {
-    expect(isAllowedUrl("https://idph.illinois.gov/file.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://www.illinois.gov/file.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://illinois.gov/file.pdf").ok).toBe(true);
+  it("accepts any *.example.org subdomain (covers state agencies)", () => {
+    expect(isAllowedUrl("https://agency.example.org/file.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://www.example.org/file.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://example.org/file.pdf").ok).toBe(true);
   });
 
-  it("accepts any *.icjia.cloud and *.icjia.app subdomain", () => {
-    expect(isAllowedUrl("https://admin.icjia.cloud/file.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://audit.icjia.app/file.pdf").ok).toBe(true);
+  it("accepts any *.example.org and *.example.org subdomain", () => {
+    expect(isAllowedUrl("https://admin.example.org/file.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://audit.example.org/file.pdf").ok).toBe(true);
   });
 
-  it("accepts ilheals.com and its subdomains", () => {
-    expect(isAllowedUrl("https://ilheals.com/file.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://www.ilheals.com/file.pdf").ok).toBe(true);
+  it("accepts partner.test and its subdomains", () => {
+    expect(isAllowedUrl("https://partner.test/file.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://www.partner.test/file.pdf").ok).toBe(true);
   });
 
-  it("rejects look-alike domains that only contain illinois.gov as a substring", () => {
-    // 'illinois.gov.evil.com' must NOT match 'illinois.gov'
-    expect(isAllowedUrl("https://illinois.gov.evil.com/file.pdf").ok).toBe(false);
-    // 'fakeillinois.gov' must NOT match 'illinois.gov' (no subdomain dot)
-    expect(isAllowedUrl("https://fakeillinois.gov/file.pdf").ok).toBe(false);
+  it("rejects look-alike domains that only contain example.org as a substring", () => {
+    // 'example.org.evil.com' must NOT match 'example.org'
+    expect(isAllowedUrl("https://example.org.evil.com/file.pdf").ok).toBe(false);
+    // 'fakeexample.org' must NOT match 'example.org' (no subdomain dot)
+    expect(isAllowedUrl("https://fakeexample.org/file.pdf").ok).toBe(false);
   });
 });
 
@@ -254,14 +265,14 @@ describe("analyze-url route: fetch error handling", () => {
 
 describe("analyze-url route: filename derivation", () => {
   it("extracts the last path segment as filename", () => {
-    const parsed = new URL("https://icjia.illinois.gov/docs/2024/annual-report.pdf");
+    const parsed = new URL("https://docs.example.org/docs/2024/annual-report.pdf");
     const raw = parsed.pathname.split("/").pop() ?? "remote.pdf";
     const filename = raw.slice(0, 200) || "remote.pdf";
     expect(filename).toBe("annual-report.pdf");
   });
 
   it("falls back to remote.pdf for a root-path URL", () => {
-    const parsed = new URL("https://icjia.illinois.gov/");
+    const parsed = new URL("https://docs.example.org/");
     const raw = parsed.pathname.split("/").pop() ?? "remote.pdf";
     const filename = raw.slice(0, 200) || "remote.pdf";
     expect(filename).toBe("remote.pdf");

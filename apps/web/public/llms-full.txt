@@ -14,7 +14,7 @@ PDFs can optionally be auto-remediated (tag structure added via QPDF + OpenDataL
 
 Website: http://localhost:5102
 Source: https://github.com/mycomind4-arch/AccessForge
-FAQs: https://accessibility.icjia.app
+FAQs: deployment-specific
 Organization: AccessForge (https://github.com/mycomind4-arch/AccessForge)
 
 ---
@@ -137,7 +137,6 @@ Each category also carries an individual severity label, derived from that categ
 
 - **WCAG 2.2 Level AA** — the default, operative standard (a strict superset of WCAG 2.1 AA; every machine-checkable criterion carried forward unchanged from 2.1 into 2.2, so automated results are identical either way). WCAG 2.2 adds six new Level A/AA success criteria beyond 2.1, all interactive/manual (e.g., target size, dragging movements, redundant entry) — none are automatically failed by this tool; where one could plausibly apply (mainly to interactive PDF form fields) it is surfaced as "not assessed — manual review," never as an automated failure. A deployment can revert its displayed standard to WCAG 2.1 via the `WCAG_VERSION=2.1` environment variable.
 - **ADA Title II** — the U.S. Department of Justice's digital accessibility rule for state and local government, requiring WCAG 2.1 AA; effective April 2026.
-- **Illinois IITAA 2.1** (§E205.4) — the Illinois Information Technology Accessibility Act; frames final non-web document accessibility through WCAG 2.1 AA, the legal minimum this tool's default WCAG 2.2 auditing exceeds.
 - **Section 508** — the U.S. federal accessibility standard, aligned with WCAG 2.0/2.1 AA.
 - **PDF/UA** (ISO 14289-1) — referenced only for PDF (see "PDF-only signals" above); not applicable to Word, PowerPoint, or Excel reports.
 
@@ -169,7 +168,7 @@ This is the schema of the downloadable **JSON export** (the "Export as JSON" act
   },
   "scoreProfiles": {
     "strict": {
-      "label": "Strict semantic score (WCAG + IITAA §E205.4)",
+      "label": "Strict semantic score (WCAG-aligned)",
       "description": "...",
       "overall": 85,
       "grade": "B",
@@ -227,7 +226,6 @@ This is the schema of the downloadable **JSON export** (the "Export as JSON" act
     "standards": [
       "WCAG 2.2 Level AA",
       "ADA Title II (effective April 2026)",
-      "Illinois IITAA 2.1 (§E205.4)",
       "Section 508",
       "PDF/UA (ISO 14289-1)"
     ],
@@ -251,7 +249,7 @@ Notes on this schema:
 
 ## API Reference
 
-Endpoints marked "Auth: session or PAT" accept either a browser session cookie or an `Authorization: Bearer fap_xxx` personal access token. The public deployment currently runs with authentication disabled (anonymous mode), so in practice no credential is required there; a deployment with `AUTH.REQUIRE_LOGIN=true` enforces it.
+Endpoints marked "Auth: session or PAT" accept either a browser session cookie or an `Authorization: Bearer fap_xxx` personal access token. Authentication is deployment-configurable; `AUTH_REQUIRE_LOGIN=true` enforces it.
 
 ### POST /api/analyze
 Upload a document for accessibility analysis.
@@ -266,7 +264,7 @@ Audit a document by URL instead of upload. Returns the same result shape as `POS
 - Content-Type: application/json
 - Body: `{ "url": "https://..." }`
 - Auth: session or PAT
-- The URL must resolve to a public host. Anonymous callers are restricted to an ICJIA / Illinois state government allowlist (extendable via the `ANALYZE_URL_ALLOWED_HOSTS` environment variable); a request bearing a valid privileged bearer token bypasses the allowlist and may fetch any public URL. Either way, a private/reserved-IP SSRF block (localhost, `*.local`/`*.internal`, RFC1918 ranges, link-local addresses) is enforced unconditionally, re-checked on every redirect hop.
+- The URL must resolve to a public host. URL audits are disabled until `ANALYZE_URL_ALLOWED_HOSTS` explicitly lists approved public hosts; a request bearing a valid privileged bearer token may fetch any public URL. Either way, a private/reserved-IP SSRF block (localhost, `*.local`/`*.internal`, RFC1918 ranges, link-local addresses) is enforced unconditionally, re-checked on every redirect hop.
 - Limits: 15 MB fetched content, 30 s fetch timeout, same rate limit as `/api/analyze`.
 
 ### POST /api/audit-url

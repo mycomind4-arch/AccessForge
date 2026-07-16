@@ -76,9 +76,9 @@ async function main() {
     runSuite("Web", "web"),
     // Package name, not a bare "cli" — pnpm --filter matches on the
     // package.json "name" field, and apps/cli is published as
-    // @icjia/a11y-audit. A bare "cli" filter matches zero projects and
+    // @accessforge/a11y-audit. A bare "cli" filter matches zero projects and
     // (silently) exits 0, which is how this suite went unrun before.
-    runSuite("CLI", "@icjia/a11y-audit"),
+    runSuite("CLI", "@accessforge/a11y-audit"),
   ]);
 
   const totalPassed = results.reduce((s, r) => s + (r.passed ?? 0), 0);

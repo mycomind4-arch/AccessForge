@@ -16,7 +16,7 @@ useHead({
     {
       name: "description",
       content:
-        "How the ICJIA File Accessibility Audit tool analyzes PDF, Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents and remediates PDFs — pipeline diagrams, open-source toolchain, and why PDF remediation is fundamentally limited.",
+        "How AccessForge analyzes PDF, Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) documents and remediates PDFs — pipeline diagrams, open-source toolchain, and why automated remediation is fundamentally limited.",
     },
   ],
   link: [
@@ -108,7 +108,7 @@ function goBack(): void {
         </li>
       </ul>
       <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
-        Both happen on a single DigitalOcean server controlled by ICJIA. Nothing leaves the server.
+        Both happen inside the deployment you control. Ordinary audit files are processed locally and are not sent to hosted AI services.
         No AI service is contacted at any point.
       </p>
     </section>
@@ -288,7 +288,7 @@ function goBack(): void {
         <h3 class="text-lg font-bold text-[var(--text-heading)] mb-2">WCAG 2.2 alignment</h3>
         <p class="text-[var(--text-muted)] leading-relaxed mb-3">
           This tool reports against <strong>WCAG {{ wcag.version }} Level AA</strong>, a strict
-          superset of the WCAG 2.1 AA that IITAA 2.1 (§E205.4) and ADA Title II require. WCAG 2.2
+          superset of WCAG 2.1 AA. WCAG 2.2
           adds nine success criteria (six at Level A/AA) and removes one (4.1.1 Parsing, obsolete).
           The automated checks are unchanged — every machine-checkable criterion carried forward
           from 2.1. The new 2.2 criteria are interactive/manual; we never report them as automated
@@ -302,8 +302,7 @@ function goBack(): void {
             to="/wcag-2-2"
             class="text-[var(--link)] hover:text-[var(--link-hover)] underline"
             >how WCAG 2.2 differs from 2.1</NuxtLink
-          >. IITAA 2.1 does not yet reference WCAG 2.2, so 2.2 conformance is
-          optional/forward-looking; WCAG 2.1 AA remains the legal minimum.
+          >. Operators must determine the applicable legal standard and complete the manual checks that automated analysis cannot cover.
         </p>
       </section>
     </section>
@@ -570,7 +569,7 @@ function goBack(): void {
           </p>
         </NuxtLink>
         <a
-          href="https://github.com/ICJIA/file-accessibility-audit"
+          href="https://github.com/mycomind4-arch/AccessForge"
           target="_blank"
           rel="noopener noreferrer"
           class="rounded-lg border border-[var(--border)] bg-[var(--surface-deep)] p-4 hover:border-blue-700/40 transition-colors block"
@@ -582,7 +581,7 @@ function goBack(): void {
           </p>
         </a>
         <a
-          href="https://github.com/ICJIA/file-accessibility-audit/blob/main/CHANGELOG.md"
+          href="https://github.com/mycomind4-arch/AccessForge/blob/main/CHANGELOG.md"
           target="_blank"
           rel="noopener noreferrer"
           class="rounded-lg border border-[var(--border)] bg-[var(--surface-deep)] p-4 hover:border-blue-700/40 transition-colors block"

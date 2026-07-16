@@ -53,13 +53,12 @@ export const BRANDING = {
   GITHUB_URL: "https://github.com/mycomind4-arch/AccessForge",
 
   /**
-   * URL for the Illinois Information Technology Accessibility Act
-   * (IITAA) reference. Shown in the post-remediation compliance
-   * disclaimer so users can read the standard our outputs aim to
-   * support. Update if the State of Illinois reorganizes the canonical
-   * page. Empty string hides the link.
+   * Optional jurisdiction-specific accessibility-standard URL.
+   * Empty by default so a fresh deployment never implies that a
+   * particular state standard governs the customer. Set IITAA_URL only
+   * for an Illinois deployment that needs the IITAA reference.
    */
-  IITAA_URL: "https://doit.illinois.gov/initiatives/accessibility/iitaa.html",
+  IITAA_URL: process.env.IITAA_URL || "",
 
   /**
    * URL for the veraPDF homepage. Shown in the post-remediation
@@ -81,13 +80,11 @@ export const BRANDING = {
 // ---------------------------------------------------------------------------
 // The operative reference standard the whole app displays and links to.
 //
-// We audit against WCAG 2.2 Level AA — a SUPERSET of the WCAG 2.1 AA that
-// IITAA 2.1 (§E205.4) and the ADA Title II rule actually require. Auditing to
-// 2.2 is stricter than the Illinois legal minimum; 2.2 is optional/forward-
-// looking under IITAA today. The automated checks are unchanged — every
-// machine-checkable criterion carried forward from 2.1 into 2.2. The new 2.2
-// criteria are interactive/manual and are surfaced as "not assessed", never as
-// automated failures.
+// We audit against WCAG 2.2 Level AA. The automated checks cover the
+// machine-checkable criteria carried forward from WCAG 2.1; new 2.2 criteria
+// that require interaction or human judgment are surfaced as "not assessed",
+// never as automated failures. Jurisdiction-specific legal applicability must
+// be reviewed separately for each customer.
 //
 // REVERT PATH: set WCAG_VERSION=2.1 in the environment (PM2 env block or
 // /etc/environment), then:
@@ -251,9 +248,9 @@ export const DEPLOY = {
 // PUBLIST (CLI publication-list audit)
 // ---------------------------------------------------------------------------
 // Settings for `a11y-audit publist` (apps/cli/src/commands/publist.ts and
-// apps/cli/src/lib/graphql.ts), which fetches ICJIA's publication list over
-// GraphQL, audits each file, and copies the generated HTML report into the
-// web app's public/ directory so it's servable at /publist.
+// apps/cli/src/lib/graphql.ts), which fetches a configured publication list
+// over GraphQL, audits each file, and copies the generated HTML report into
+// the web app's public/ directory so it is servable at /publist.
 //
 // SAFE TO CHANGE: Yes for all three values — none are scoring- or security-
 // sensitive. Update GRAPHQL_ENDPOINT if the agency API moves; update
@@ -262,8 +259,8 @@ export const DEPLOY = {
 // ---------------------------------------------------------------------------
 
 export const PUBLIST = {
-  /** ICJIA publications GraphQL API endpoint, queried by fetchPublications(). */
-  GRAPHQL_ENDPOINT: "https://agency.icjia-api.cloud/graphql",
+  /** Publication GraphQL endpoint. Empty means remote publist fetch is disabled. */
+  GRAPHQL_ENDPOINT: process.env.PUBLIST_GRAPHQL_ENDPOINT || "",
 
   /**
    * Publications fetched per GraphQL page. fetchPublications() pages through
@@ -301,7 +298,9 @@ export const EMAIL = {
    *
    * SAFE TO CHANGE: Yes — set to 'mailgun' or 'smtp2go'.
    */
-  PROVIDER: "mailgun" as "mailgun" | "smtp2go",
+  PROVIDER: (process.env.EMAIL_PROVIDER === "smtp2go" ? "smtp2go" : "mailgun") as
+    | "mailgun"
+    | "smtp2go",
 
   /**
    * Default sender address for OTP emails.
@@ -309,7 +308,7 @@ export const EMAIL = {
    * SAFE TO CHANGE: Yes — must match a verified sender on the active provider.  
    * Can be overridden in .env with SMTP_FROM.
    */
-  DEFAULT_FROM: "admin@icjia.cloud",
+  DEFAULT_FROM: process.env.SMTP_FROM || "accessforge@example.invalid",
 
   /** Mailgun SMTP connection details (no secrets). */
   mailgun: {
@@ -778,6 +777,26 @@ export const ANALYSIS = {
 // Note: JWT_SECRET is in .env (per-environment secret), not here.
 // ---------------------------------------------------------------------------
 
+/**
+ * Build an anchored, case-insensitive allowlist regex from a comma-separated
+ * list of base domains. Exact domains and their subdomains are accepted.
+ * Invalid entries are ignored; an empty/invalid list returns a regex that
+ * matches nothing so enabling login without ALLOWED_DOMAINS fails closed.
+ */
+export function buildAllowedEmailRegex(rawDomains: string | undefined): RegExp {
+  const domains = (rawDomains ?? "")
+    .split(",")
+    .map((domain) => domain.trim().toLowerCase().replace(/^@/, ""))
+    .filter((domain) =>
+      /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain),
+    );
+
+  if (domains.length === 0) return /^(?!)$/;
+
+  const escaped = domains.map((domain) => domain.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`^[^@\\s]+@(?:[a-z0-9-]+\\.)*(?:${escaped.join("|")})$`, "i");
+}
+
 export const AUTH = {
   /**
    * Master switch for OTP-based authentication.
@@ -796,7 +815,7 @@ export const AUTH = {
    * SAFE TO CHANGE: Yes — flip to true once email delivery is configured
    * and you want to gate access behind OTP authentication.
    */
-  REQUIRE_LOGIN: false,
+  REQUIRE_LOGIN: process.env.AUTH_REQUIRE_LOGIN === "true",
 
   /**
    * How long a JWT session lasts, in hours.
@@ -837,17 +856,11 @@ export const AUTH = {
   OTP_LENGTH: 6,
 
   /**
-   * Regex pattern for allowed email domains.
-   * Only users with email addresses matching this pattern can authenticate.
-   *
-   * SAFE TO CHANGE: Yes — e.g., to add additional state domains. The regex
-   * must be case-insensitive and anchor both sides. The current pattern
-   * allows any subdomain of illinois.gov (e.g., icjia.illinois.gov,
-   * dhs.illinois.gov, etc.).
-   *
-   * ALSO UPDATE: the .env ALLOWED_DOMAINS variable for development overrides.
+   * Allowed login domains from ALLOWED_DOMAINS (comma-separated).
+   * Exact domains and subdomains are accepted. Empty/invalid configuration
+   * matches no address, so authentication remains fail-closed.
    */
-  ALLOWED_EMAIL_REGEX: /^[^@]+@([a-z0-9-]+\.)*illinois\.gov$/i,
+  ALLOWED_EMAIL_REGEX: buildAllowedEmailRegex(process.env.ALLOWED_DOMAINS),
 } as const;
 
 // ---------------------------------------------------------------------------

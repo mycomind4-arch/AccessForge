@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { EMAIL, AUTH } from "#config";
+import { EMAIL, AUTH, BRANDING } from "#config";
 
 // Resolve SMTP settings: config sets the provider, .env supplies credentials.
 // SMTP_USER and SMTP_PASS come from .env (secrets never in config).
@@ -22,24 +22,28 @@ const transporter = nodemailer.createTransport({
 
 /**
  * Validates that email is configured. Call before starting the server.
- * In production, SMTP_USER and SMTP_PASS are required.
+ * In production, SMTP_USER, SMTP_PASS, and SMTP_FROM are required.
  * In development, they're optional (OTPs are logged to console).
  */
 export function validateMailConfig(): void {
   const isProduction = process.env.NODE_ENV === "production";
 
-  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+  const missing = ["SMTP_USER", "SMTP_PASS", "SMTP_FROM"].filter(
+    (key) => !process.env[key]?.trim(),
+  );
+
+  if (missing.length > 0) {
     if (isProduction) {
       console.error("\n✖ Email provider is not configured.");
       console.error(`  Provider: ${EMAIL.PROVIDER} (${host}:${port})`);
-      console.error("  Missing: SMTP_USER and/or SMTP_PASS in .env");
+      console.error(`  Missing: ${missing.join(", ")} in .env`);
       console.error(
         "  See: docs/archive/07-mailgun-integration.md or docs/archive/06-smtp2go-integration.md\n",
       );
       process.exit(1);
     } else {
-      console.warn(`[WARN] SMTP credentials not set — OTP codes will only be logged to console.`);
-      console.warn(`[WARN] To send real emails, add SMTP_USER and SMTP_PASS to apps/api/.env\n`);
+      console.warn(`[WARN] SMTP credentials or sender not set — OTP codes will only be logged to console.`);
+      console.warn(`[WARN] To send real emails, configure SMTP_USER, SMTP_PASS, and SMTP_FROM in apps/api/.env\n`);
     }
   } else {
     console.log(`[API] Email provider: ${EMAIL.PROVIDER} (${host}:${port})`);
@@ -61,7 +65,7 @@ export async function sendOTP(to: string, otp: string): Promise<void> {
   await transporter.sendMail({
     from: process.env.SMTP_FROM || EMAIL.DEFAULT_FROM,
     to,
-    subject: "File Accessibility Audit — Your Login Code",
+    subject: `${BRANDING.APP_SHORT_NAME} — Your Login Code`,
     text: `Your one-time login code is: ${otp}\n\nThis code expires in ${AUTH.OTP_EXPIRY_MINUTES} minutes.\n\nIf you did not request this code, you can safely ignore this email.`,
     html: `
       <p>Your one-time login code is:</p>

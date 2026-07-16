@@ -13,6 +13,17 @@ import { ANALYSIS } from "#config";
 // These tests exercise the REAL policy module — the previous route tests
 // re-implemented isAllowedUrl locally and validated a copy that could drift.
 
+const ORIGINAL_ALLOWED_HOSTS = process.env.ANALYZE_URL_ALLOWED_HOSTS;
+
+beforeEach(() => {
+  process.env.ANALYZE_URL_ALLOWED_HOSTS = "example.org, service.test";
+});
+
+afterEach(() => {
+  if (ORIGINAL_ALLOWED_HOSTS === undefined) delete process.env.ANALYZE_URL_ALLOWED_HOSTS;
+  else process.env.ANALYZE_URL_ALLOWED_HOSTS = ORIGINAL_ALLOWED_HOSTS;
+});
+
 describe("urlPolicy constants", () => {
   it("caps URL fetches at the direct-upload size", () => {
     expect(MAX_PDF_BYTES).toBe(ANALYSIS.MAX_FILE_SIZE_MB * 1024 * 1024);
@@ -29,7 +40,7 @@ describe("isAllowedUrl", () => {
   });
 
   it("rejects non-http(s) schemes", () => {
-    expect(isAllowedUrl("ftp://icjia.illinois.gov/x.pdf").ok).toBe(false);
+    expect(isAllowedUrl("ftp://docs.example.org/x.pdf").ok).toBe(false);
     expect(isAllowedUrl("file:///etc/passwd").ok).toBe(false);
   });
 
@@ -53,17 +64,23 @@ describe("isAllowedUrl", () => {
     }
   });
 
-  it("allows allowlisted hosts and their subdomains", () => {
-    expect(isAllowedUrl("https://illinois.gov/a.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://icjia.illinois.gov/a.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://dvfr.icjia-api.cloud/a.pdf").ok).toBe(true);
-    expect(isAllowedUrl("https://audit.icjia.app/a.pdf").ok).toBe(true);
+  it("allows configured hosts and their subdomains", () => {
+    expect(isAllowedUrl("https://example.org/a.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://docs.example.org/a.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://service.test/a.pdf").ok).toBe(true);
+    expect(isAllowedUrl("https://files.service.test/a.pdf").ok).toBe(true);
   });
 
   it("rejects lookalike suffixes (no substring matching)", () => {
-    // evil-illinois.gov must NOT match the 'illinois.gov' entry
-    expect(isAllowedUrl("https://evil-illinois.gov/a.pdf").ok).toBe(false);
-    expect(isAllowedUrl("https://notillinois.gov/a.pdf").ok).toBe(false);
+    expect(isAllowedUrl("https://evil-example.org/a.pdf").ok).toBe(false);
+    expect(isAllowedUrl("https://notexample.org/a.pdf").ok).toBe(false);
+  });
+
+  it("fails closed when no hosts are configured", () => {
+    delete process.env.ANALYZE_URL_ALLOWED_HOSTS;
+    const result = isAllowedUrl("https://example.org/a.pdf");
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain("no URL hosts are configured");
   });
 
   it("rejects hosts not on the allowlist", () => {
@@ -98,7 +115,7 @@ describe("validateUrlForFetch", () => {
     );
   });
   it("passes for an allowlisted host", () => {
-    expect(() => validateUrlForFetch(new URL("https://illinois.gov/a.pdf"))).not.toThrow();
+    expect(() => validateUrlForFetch(new URL("https://example.org/a.pdf"))).not.toThrow();
   });
 });
 

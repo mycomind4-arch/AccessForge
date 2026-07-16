@@ -17,7 +17,7 @@ const appName = BRANDING.APP_SHORT_NAME;
 const orgName = BRANDING.ORG_NAME;
 const orgUrl = BRANDING.ORG_URL;
 const appDesc =
-  "Upload a PDF, Word, PowerPoint, or Excel document and get an instant accessibility score across WCAG 2.2 (and 2.1) Level AA, ADA Title II, and Illinois IITAA categories with detailed findings and remediation guidance.";
+  "Upload a PDF, Word, PowerPoint, or Excel document and get an instant WCAG-aligned accessibility score, detailed findings, manual-review indicators, and remediation guidance.";
 const datePublished = "2025-03-06";
 
 // Derived from the last commit's date at build time, so this can't silently
@@ -90,7 +90,7 @@ export default defineNuxtConfig({
         "PDF, Word (.docx), PowerPoint (.pptx), and Excel (.xlsx) accessibility scoring across WCAG 2.2 Level AA categories",
         "Instant A-F grading with severity levels",
         "Detailed findings with remediation guidance",
-        "WCAG 2.2 / 2.1 AA, ADA Title II, and Illinois IITAA compliance checking",
+        "WCAG 2.2 / 2.1 AA checks with explicit manual-review indicators",
         "Export reports as text, HTML, Markdown, or JSON",
         "Shareable report links",
         "Machine-readable JSON with WCAG mappings for LLM consumption",
@@ -132,7 +132,7 @@ export default defineNuxtConfig({
         { name: "author", content: orgName },
         {
           name: "keywords",
-          content: "document accessibility, WCAG 2.2, ADA Title II, IITAA, accessibility audit",
+          content: "document accessibility, WCAG 2.2, ADA Title II, PDF accessibility, accessibility audit",
         },
       ],
       link: [
