@@ -1,4 +1,5 @@
 import { runAudit } from "./commands/audit.js";
+import { runBaseline } from "./commands/baseline.js";
 import { runPublist } from "./commands/publist.js";
 import { RESET, BOLD, DIM, RED } from "./lib/colors.js";
 import { VERSION } from "./version.js";
@@ -9,11 +10,18 @@ ${BOLD}a11y-audit${RESET} — PDF, Word, PowerPoint & Excel accessibility analyz
 
 ${BOLD}Commands:${RESET}
   a11y-audit <file.pdf|.docx|.pptx|.xlsx> [more ...]   Analyze local files
-  a11y-audit publist                       Audit ICJIA publication list
+  a11y-audit baseline --manifest scope.json Create a paid baseline delivery bundle
+  a11y-audit publist                       Audit a configured publication list
 
 ${BOLD}File analysis options:${RESET}
   --json            Output results as JSON
   --threshold <n>   Minimum passing score (0-100, exit 1 if below)
+
+${BOLD}Baseline options:${RESET}
+  --manifest, -m <file>  Customer scope manifest
+  --previous <file>      Prior baseline.json for comparison
+  --api <url>            AccessForge API base URL
+  --output, -o <dir>     Delivery directory
 
 ${BOLD}Publist options:${RESET}
   --force              Clear cache and re-audit all publications from scratch
@@ -62,7 +70,9 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  if (sub === "publist") {
+  if (sub === "baseline") {
+    await runBaseline(args.slice(1));
+  } else if (sub === "publist") {
     await runPublist(args.slice(1));
   } else {
     await runAudit(args);

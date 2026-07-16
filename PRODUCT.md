@@ -27,6 +27,7 @@ AccessForge currently provides:
 - WCAG-aligned scoring, findings, fix guidance, and a separate conformance gate;
 - stored, expiring shareable reports and audit metadata;
 - fleet/batch endpoints and exportable text, HTML, Markdown, JSON, CSV-friendly results;
+- an operator-run paid baseline workflow with authorized scope, complete success/failure/exclusion records, evidence bundles, and repeat-run comparison;
 - optional PDF remediation with lifecycle evidence; and
 - optional email-OTP accounts and personal access tokens.
 
@@ -83,7 +84,7 @@ Monthly monitoring is successful when the customer can identify new, fixed, regr
 ## Near-term roadmap
 
 1. Validate the baseline-audit offer with three paying customers and record delivery time, false-positive rate, and repeat-purchase intent.
-2. Add a monitored-target model with dated baselines and explicit scan-to-scan diffs.
+2. Validate the new dated baseline/comparison delivery workflow, then add persistent monitored targets only if customers purchase recurring monitoring.
 3. Add organization boundaries, roles, export/delete controls, and tested backup/restore.
 4. Add managed scheduling and notifications.
 5. Add metering and billing only after the service-assisted offer converts.

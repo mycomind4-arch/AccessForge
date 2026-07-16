@@ -649,6 +649,29 @@ pnpm exec tsx src/index.ts docs/*.pdf --threshold 80
 | `--help`          | Show usage                                                          |
 | `--version`       | Show version                                                        |
 
+### Paid customer baseline
+
+The `baseline` command turns a customer-authorized URL list into a dated delivery bundle. It sends each approved HTTPS target through the deployed AccessForge API, preserving its URL-fetch security controls and creating a shareable evidence report for every successful audit.
+
+```bash
+export ACCESSFORGE_API_URL=https://accessforge.example.com
+# Only when the deployment requires a PAT or privileged token:
+export ACCESSFORGE_API_TOKEN='read-from-your-secret-store'
+
+pnpm --filter @accessforge/a11y-audit baseline -- \
+  --manifest examples/baseline-manifest.example.json
+```
+
+Each bundle includes normalized scope, reusable baseline JSON, complete CSV results, a customer-facing HTML report, an operator delivery summary, and failure/exclusion records. Compare a monthly rerun with the prior baseline:
+
+```bash
+pnpm --filter @accessforge/a11y-audit baseline -- \
+  --manifest customer-scope.json \
+  --previous prior-delivery/baseline.json
+```
+
+The comparison classifies documents as new, improved, regressed, unchanged, unavailable, or removed. See [the baseline operations guide](docs/accessibility-baseline-operations.md) for intake, delivery gates, limitations, and the $299 baseline → monthly monitoring workflow.
+
 ### Batch publication audit (`publist`)
 
 Audits all ICJIA publications in bulk, generating CSV and HTML reports with grade distribution, category breakdowns, and remediation guidance.

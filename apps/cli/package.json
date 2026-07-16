@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "publist": "tsx src/index.ts publist",
+    "baseline": "tsx src/index.ts baseline",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"

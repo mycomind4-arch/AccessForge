@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "engagementId": "example-org-baseline",
+  "customerName": "Example Organization",
+  "authorizedAt": "2026-07-16",
+  "authorizedHosts": ["example.org"],
+  "targets": [
+    {
+      "url": "https://www.example.org/documents/annual-report.pdf",
+      "label": "Annual report",
+      "priority": "high",
+      "notes": "Public document supplied by the customer"
+    },
+    {
+      "url": "https://www.example.org/documents/application.docx",
+      "label": "Public application form",
+      "priority": "normal"
+    }
+  ]
+}
