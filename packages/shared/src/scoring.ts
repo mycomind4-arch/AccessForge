@@ -8,13 +8,13 @@
 
 export const SCORING_PROFILES = {
   strict: {
-    label: "Strict semantic score (WCAG + IITAA §E205.4)",
+    label: "Strict semantic score (WCAG-aligned)",
     // Origin tag surfaced in JSON exports so downstream consumers can tell
     // which profile produced a given score.
-    origin: "wcag.iitaa.strict",
-    originLabel: "WCAG + IITAA §E205.4",
+    origin: "wcag.strict",
+    originLabel: "WCAG-aligned strict",
     description:
-      "WCAG-based scoring methodology. Anchored to WCAG 2.1 Level AA and Illinois IITAA §E205.4 for non-web documents. Nine categories, no PDF/UA category. Requires explicit heading and table semantics rather than visual or bookmark-only cues.",
+      "WCAG-aligned scoring methodology for non-web documents. Nine categories, no PDF/UA category. Requires explicit heading and table semantics rather than visual or bookmark-only cues.",
     weights: {
       /** Is the PDF text-based (not scanned) and tagged? Highest weight because
        *  a scanned PDF is fundamentally inaccessible — nothing else matters. */
@@ -78,7 +78,7 @@ export const SCORING_PROFILES = {
     origin: "wcag.pdfua.practical",
     originLabel: "WCAG + PDF/UA signals",
     description:
-      "WCAG-based scoring methodology with different category weights than Strict and an added PDF/UA Compliance Signals category (MarkInfo, tab order, PDF/UA identifiers, list/table legality). Applies partial-credit floors on heading and table structure. PDF/UA is referenced in IITAA §504.2.2 for authoring-tool export capability, while §E205.4 frames final-document accessibility through WCAG 2.1. Diagnostic only — not a WCAG, ADA, ITTAA, PDF/UA, or Matterhorn conformance claim.",
+      "WCAG-based scoring methodology with different category weights than Strict and an added PDF/UA Compliance Signals category (MarkInfo, tab order, PDF/UA identifiers, list/table legality). Applies partial-credit floors on heading and table structure. PDF/UA signals supplement the WCAG-aligned checks and help prioritize manual review. Diagnostic only — not a WCAG, ADA, PDF/UA, or Matterhorn conformance claim.",
     weights: {
       text_extractability: 0.175,
       title_language: 0.13,
@@ -158,8 +158,8 @@ export const SEVERITY_THRESHOLDS = [
 // the auditable "what standard does each category implement" reference: it
 // is surfaced in the methodology UI and underpins the conformance gate.
 //
-// IITAA 2.1 and the 2024 ADA Title II rule both adopt WCAG 2.1 Level AA. The
-// criteria below are all carried forward UNCHANGED into WCAG 2.2 (their numbers
+// The criteria below are carried forward unchanged from WCAG 2.1 into WCAG 2.2
+// (their numbers
 // and slugs are identical), so this map is correct under both versions; the new
 // 2.2 criteria (see WCAG_22_NEW_AA) are manual/interactive and not mapped here.
 //
