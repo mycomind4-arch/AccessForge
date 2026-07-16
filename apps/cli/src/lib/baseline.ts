@@ -193,7 +193,7 @@ export function isAuthorizedTarget(
 ): boolean {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) return false;
     const hostname = parsed.hostname.toLowerCase();
     return authorizedHosts.some(
       (host) => hostname === host || hostname.endsWith(`.${host}`),
@@ -215,7 +215,9 @@ export function prepareBaselineTargets(manifest: BaselineManifest): {
     let reason: string | null = null;
     let normalized = target.url;
     try {
-      normalized = new URL(target.url).toString();
+      const parsed = new URL(target.url);
+      parsed.hash = "";
+      normalized = parsed.toString();
     } catch {
       reason = "Invalid URL";
     }
