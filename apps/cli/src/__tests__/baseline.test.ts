@@ -104,14 +104,17 @@ describe("authorized scope", () => {
     expect(
       isAuthorizedTarget("http://example.org/a.pdf", ["example.org"]),
     ).toBe(false);
+    expect(
+      isAuthorizedTarget("https://user:secret@example.org/a.pdf", ["example.org"]),
+    ).toBe(false);
   });
 
   it("records unauthorized, malformed, and duplicate targets as exclusions", () => {
     const parsed = parseBaselineManifest(
       manifest({
         targets: [
-          { url: "https://example.org/a.pdf" },
-          { url: "https://example.org/a.pdf" },
+          { url: "https://example.org/a.pdf#first" },
+          { url: "https://example.org/a.pdf#second" },
           { url: "https://evil.test/a.pdf" },
           { url: "not-a-url" },
         ],
