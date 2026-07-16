@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { EMAIL, AUTH } from "#config";
+import { EMAIL, AUTH, BRANDING } from "#config";
 
 // Resolve SMTP settings: config sets the provider, .env supplies credentials.
 // SMTP_USER and SMTP_PASS come from .env (secrets never in config).
@@ -61,7 +61,7 @@ export async function sendOTP(to: string, otp: string): Promise<void> {
   await transporter.sendMail({
     from: process.env.SMTP_FROM || EMAIL.DEFAULT_FROM,
     to,
-    subject: "File Accessibility Audit — Your Login Code",
+    subject: `${BRANDING.APP_SHORT_NAME} — Your Login Code`,
     text: `Your one-time login code is: ${otp}\n\nThis code expires in ${AUTH.OTP_EXPIRY_MINUTES} minutes.\n\nIf you did not request this code, you can safely ignore this email.`,
     html: `
       <p>Your one-time login code is:</p>
