@@ -16,14 +16,14 @@ trap stop_children EXIT INT TERM
 (
   cd /app/apps/api
   export PORT=5103
-  exec pnpm start
+  exec node --import tsx src/index.ts
 ) &
 api_pid=$!
 
 (
   cd /app/apps/web
   export PORT=5102
-  exec pnpm start
+  exec node .output/server/index.mjs
 ) &
 web_pid=$!
 
