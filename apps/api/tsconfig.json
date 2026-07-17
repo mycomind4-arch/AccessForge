@@ -12,7 +12,7 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "paths": {
-      "#config": ["../../audit.config.ts"]
+      "#config": ["./src/config.ts"]
     }
   },
   "include": ["src/**/*", "../../audit.config.ts"],
