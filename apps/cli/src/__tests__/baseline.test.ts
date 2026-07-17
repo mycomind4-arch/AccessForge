@@ -131,7 +131,7 @@ describe("authorized scope", () => {
 });
 
 describe("baseline comparison", () => {
-  it("classifies improved, regressed, unchanged, new, unavailable, and removed targets", () => {
+  it("classifies improved, regressed, unchanged, new, unavailable, excluded, and removed targets", () => {
     const previous = run([
       result({
         url: "https://example.org/improved.pdf",
@@ -180,6 +180,13 @@ describe("baseline comparison", () => {
           reason: "HTTP 404",
         }),
         result({ url: "https://example.org/new.pdf", score: 88, grade: "B" }),
+        result({
+          url: "https://example.org/excluded.pdf",
+          status: "excluded",
+          score: null,
+          grade: null,
+          reason: "Duplicate target",
+        }),
       ],
       "2026-08-16T10:00:00.000Z",
     );
@@ -191,6 +198,7 @@ describe("baseline comparison", () => {
       regressed: 1,
       unchanged: 1,
       unavailable: 1,
+      excluded: 1,
       removed: 1,
     });
     expect(
@@ -199,6 +207,11 @@ describe("baseline comparison", () => {
     expect(
       comparison.rows.find((row) => row.status === "regressed")?.delta,
     ).toBe(-25);
+    expect(
+      comparison.rows.find((row) => row.url.endsWith("excluded.pdf"))?.status,
+    ).toBe("excluded");
+    expect(renderCustomerHtml(current, comparison)).toContain("Excluded: 1");
+    expect(renderDeliverySummary(current, comparison)).toContain("- Excluded: 1");
   });
 
   it("rejects comparison across different engagement IDs", () => {
