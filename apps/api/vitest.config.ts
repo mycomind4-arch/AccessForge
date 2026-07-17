@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 
 // Absolute path to the extracted audit-engine package's source.
 const analyzerSrc = fileURLToPath(new URL("../../packages/analyzer/src", import.meta.url));
+const auditConfig = fileURLToPath(new URL("../../audit.config.ts", import.meta.url));
 
 export default defineConfig({
   resolve: {
@@ -27,6 +28,11 @@ export default defineConfig({
     // is either mocked at a consumer that still lives in api — where the shim
     // path already matches — or never mocked.
     alias: [
+      // Production resolves `#config` through package-local bridges because
+      // Node forbids package-import targets outside their package. Tests mock
+      // `#config` to exercise resource ceilings, so keep one canonical module
+      // identity in Vitest and let those security regressions intercept it.
+      { find: "#config", replacement: auditConfig },
       {
         find: /(?:\.\.\/)+services\/(qpdfService|pdfjsService)\.js$/,
         replacement: `${analyzerSrc}/$1.ts`,
