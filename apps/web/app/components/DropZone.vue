@@ -109,7 +109,7 @@
             {{ dragging ? dropLabelActive : dropLabelIdle }}
           </p>
           <p class="text-sm text-[var(--text-muted)] mt-1">
-            or click to browse — up to 5 files, max 15 MB each
+            or click to browse — up to {{ MAX_FILES }} files, max 15 MB each
           </p>
         </div>
       </div>
