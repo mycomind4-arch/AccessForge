@@ -1,45 +1,9 @@
 /**
  * SSRF-hardened HTTP fetch for URL-based PDF auditing.
  *
- * Background (v1.20.1 red/blue team finding P1.1 + P1.2):
- *
- * The previous implementation used `fetch(url, { redirect: 'follow' })`
- * with an allowlist check on the URL's hostname *string*. Two attacks
- * bypassed it:
- *
- *   1. DNS rebinding — an attacker controls DNS for a subdomain of an
- *      allowlisted apex (e.g., `evil.icjia-api.cloud`) and points it
- *      at `127.0.0.1`. The hostname matches the allowlist; `fetch()`
- *      then resolves DNS itself and connects to loopback. The audit
- *      pipeline becomes an SSRF proxy into the server's own internal
- *      services (the API itself, SQLite, any future internal Redis,
- *      etc.).
- *
- *   2. Open-redirect chaining — the attacker plants a redirector at an
- *      allowlisted host (`https://agency.icjia-api.cloud/redirect.php`)
- *      that 302s to `http://10.0.0.1/burn.pdf`. The initial URL passes
- *      the allowlist, but `redirect: 'follow'` follows up to 20 hops
- *      without re-validating. Same SSRF reach.
- *
- * This module fixes both. The flow:
- *
- *   1. Validate the URL string (scheme + allowlist) — existing
- *      isAllowedUrl logic. Block obvious private/local hostnames.
- *   2. Resolve DNS *in-process* via dns/promises.lookup.
- *   3. Reject if the resolved IP is in any private / loopback /
- *      link-local / multicast / unique-local range.
- *   4. Dial the resolved IP directly with `Host:` header set to the
- *      original hostname so the remote serves the right virtual host.
- *      (We also set servername for TLS SNI.)
- *   5. Handle redirects manually: parse the 3xx Location, re-run the
- *      full validation on each hop, cap total hops at MAX_REDIRECTS.
- *
- * The net effect: even if an attacker controls DNS for an allowlisted
- * subdomain, they can't trick the server into hitting a private IP.
- * Even if they control content on an allowlisted host, they can't
- * redirect us to an internal target.
+ * Every redirect hop is revalidated, DNS is pinned to the actual connection,
+ * private/reserved destinations are rejected, and response bodies are capped.
  */
-
 import dns from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
@@ -55,7 +19,6 @@ export interface SafeFetchResult {
   statusText: string;
   buffer: Buffer;
   finalUrl: string;
-  /** Resolved IP that was actually dialed (last hop). For diagnostics. */
   resolvedIp: string;
 }
 
@@ -79,62 +42,43 @@ export type SafeFetchErrorCode =
   | "oversized";
 
 export interface SafeFetchOptions {
-  /** Total network operation timeout in ms (covers DNS + connect + transfer). */
   timeoutMs?: number;
-  /** Hard cap on response body length; reject before exhausting memory. */
   maxBytes: number;
-  /**
-   * Function that runs after each hop's URL string is parsed but before
-   * we resolve DNS. Should throw SafeFetchError on disallowed hostnames.
-   * This is the URL allowlist plug-in point.
-   */
   validateUrl: (url: URL) => void;
 }
 
-// IPv4 private / reserved ranges (RFC 1918, loopback, link-local, etc.).
 function isPrivateIPv4(ip: string): boolean {
   if (isIP(ip) !== 4) return false;
   const parts = ip.split(".").map(Number);
-  const [a, b] = parts;
-  // 0.0.0.0/8 (this network)
-  if (a === 0) return true;
-  // 10.0.0.0/8
-  if (a === 10) return true;
-  // 127.0.0.0/8 (loopback)
-  if (a === 127) return true;
-  // 169.254.0.0/16 (link-local, AWS/GCP metadata)
-  if (a === 169 && b === 254) return true;
-  // 172.16.0.0/12
-  if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true;
-  // 192.0.0.0/24 (IETF protocol assignments — includes 192.0.0.170 etc.)
-  if (a === 192 && b === 0) return true;
-  // 192.168.0.0/16
-  if (a === 192 && b === 168) return true;
-  // 198.18.0.0/15 (benchmarking)
-  if (a === 198 && b !== undefined && b >= 18 && b <= 19) return true;
-  // 224.0.0.0/4 (multicast) + 240.0.0.0/4 (reserved)
-  if (a >= 224) return true;
+  const [a, b, c] = parts;
+
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 127) return true; // 127.0.0.0/8
+  if (a === 169 && b === 254) return true; // link-local / cloud metadata
+  if (a === 172 && b !== undefined && b >= 16 && b <= 31) return true; // RFC1918
+  if (a === 192 && b === 0) return true; // IETF protocol assignments
+  if (a === 192 && b === 168) return true; // RFC1918
+  if (a === 192 && b === 88 && c === 99) return true; // deprecated 6to4 relay
+  if (a === 198 && b !== undefined && b >= 18 && b <= 19) return true; // benchmarking
+  if (a === 198 && b === 51 && c === 100) return true; // documentation
+  if (a === 203 && b === 0 && c === 113) return true; // documentation
+  if (a === 100 && b !== undefined && b >= 64 && b <= 127) return true; // carrier-grade NAT
+  if (a >= 224) return true; // multicast and reserved
   return false;
 }
 
 function isPrivateIPv6(ip: string): boolean {
-  // A URL hostname for an IPv6 address arrives bracketed ("[::1]"), and
-  // isIP() returns 0 for the bracketed string — so strip the brackets
-  // before classifying, or the guard fails OPEN on every IPv6 literal.
   const unbracketed = ip.replace(/^\[/, "").replace(/\]$/, "");
   if (isIP(unbracketed) !== 6) return false;
   const lower = unbracketed.toLowerCase();
-  // Loopback
-  if (lower === "::1" || lower === "[::1]") return true;
-  // Unspecified
-  if (lower === "::" || lower === "::0") return true;
-  // IPv4-mapped IPv6 — re-check as IPv4 underneath
+
+  if (lower === "::1" || lower === "::" || lower === "::0") return true;
   const v4MappedMatch = lower.match(/^::ffff:([0-9a-f.:]+)$/i);
   if (v4MappedMatch) {
     const inner = v4MappedMatch[1];
     if (inner && isIP(inner) === 4 && isPrivateIPv4(inner)) return true;
     if (inner && /^[0-9a-f]{1,4}:[0-9a-f]{1,4}$/i.test(inner)) {
-      // hex IPv4-mapped form like ::ffff:7f00:1
       const [hi, lo] = inner.split(":");
       if (hi && lo) {
         const dotted = [
@@ -147,12 +91,11 @@ function isPrivateIPv6(ip: string): boolean {
       }
     }
   }
-  // fc00::/7 (unique local)
-  if (/^f[cd]/i.test(lower)) return true;
-  // fe80::/10 (link-local)
-  if (/^fe[89ab]/i.test(lower)) return true;
-  // ff00::/8 (multicast)
-  if (lower.startsWith("ff")) return true;
+  if (/^f[cd]/i.test(lower)) return true; // unique local fc00::/7
+  if (/^fe[89ab]/i.test(lower)) return true; // link-local fe80::/10
+  if (lower.startsWith("ff")) return true; // multicast ff00::/8
+  if (lower.startsWith("2001:db8:")) return true; // documentation 2001:db8::/32
+  if (lower.startsWith("2002:")) return true; // 6to4 may encode non-public IPv4
   return false;
 }
 
@@ -161,48 +104,45 @@ export function isPrivateIP(ip: string): boolean {
 }
 
 /**
- * Resolve a hostname to an IP and reject if it's in any non-public
- * range. Returns the resolved IP (first A/AAAA record) on success.
- * Throws SafeFetchError on failure.
+ * Resolve and pin a public address. If DNS returns a mixed public/private
+ * answer set, reject the hostname rather than selecting whichever answer
+ * happens to be first. This avoids resolver-order-dependent SSRF behavior.
  */
 export async function resolvePublicIp(hostname: string): Promise<string> {
-  // If the hostname is already an IP literal, validate directly.
-  if (isIP(hostname)) {
-    if (isPrivateIP(hostname)) {
+  const unbracketed = hostname.replace(/^\[/, "").replace(/\]$/, "");
+  if (isIP(unbracketed)) {
+    if (isPrivateIP(unbracketed)) {
       throw new SafeFetchError(
         "private_ip",
-        `Resolved IP '${hostname}' is in a private/reserved range`,
+        `Resolved IP '${unbracketed}' is in a private/reserved range`,
       );
     }
-    return hostname;
+    return unbracketed;
   }
-  let result: { address: string; family: number };
+
+  let results: Array<{ address: string; family: number }>;
   try {
-    result = await dns.lookup(hostname, { verbatim: true });
+    results = await dns.lookup(hostname, { all: true, verbatim: true });
   } catch (err: any) {
     throw new SafeFetchError(
       "dns_failed",
       `DNS lookup failed for '${hostname}': ${err?.code ?? err?.message ?? "unknown"}`,
     );
   }
-  if (isPrivateIP(result.address)) {
+
+  if (results.length === 0) {
+    throw new SafeFetchError("dns_failed", `DNS lookup returned no addresses for '${hostname}'`);
+  }
+  const blocked = results.find(({ address }) => isPrivateIP(address));
+  if (blocked) {
     throw new SafeFetchError(
       "private_ip",
-      `'${hostname}' resolves to private/reserved IP '${result.address}'. ` +
-        `This is blocked to prevent SSRF.`,
+      `'${hostname}' has a private/reserved DNS answer '${blocked.address}'. This is blocked to prevent SSRF.`,
     );
   }
-  return result.address;
+  return results[0]!.address;
 }
 
-/**
- * Single HTTP request to a specific IP, with a `Host:` header set to
- * the original hostname so the remote serves the right virtual host.
- * Manual redirect handling lives one level up in safeFetch().
- *
- * Buffers the response body into memory, enforcing maxBytes so a
- * malicious peer can't stream multi-gigabyte content.
- */
 async function singleHop(
   url: URL,
   resolvedIp: string,
@@ -216,10 +156,6 @@ async function singleHop(
 }> {
   const isHttps = url.protocol === "https:";
   const port = url.port ? Number(url.port) : isHttps ? 443 : 80;
-
-  // Connect to the resolved IP, not the hostname — bypasses any DNS
-  // change between our lookup and the connection. TLS SNI uses the
-  // original hostname so the server picks the right certificate.
   const options: https.RequestOptions = {
     host: resolvedIp,
     port,
@@ -227,7 +163,7 @@ async function singleHop(
     method: "GET",
     headers: {
       host: url.host,
-      "user-agent": "icjia-audit/1.20.1 (+https://audit.icjia.app)",
+      "user-agent": "AccessForge/1.x (document accessibility audit)",
       accept: "application/pdf,*/*;q=0.8",
     },
     timeout: timeoutMs,
@@ -243,10 +179,7 @@ async function singleHop(
         total += chunk.length;
         if (total > maxBytes) {
           req.destroy(
-            new SafeFetchError(
-              "oversized",
-              `Response exceeded ${maxBytes} byte cap during transfer`,
-            ),
+            new SafeFetchError("oversized", `Response exceeded ${maxBytes} byte cap during transfer`),
           );
           return;
         }
@@ -273,15 +206,6 @@ async function singleHop(
   });
 }
 
-/**
- * Top-level SSRF-safe fetch. Resolves DNS, blocks private IPs, handles
- * redirects manually with full re-validation on each hop, buffers the
- * body into memory with a size cap, returns the final response.
- *
- * Any failure throws SafeFetchError with a structured code. The caller
- * maps codes to HTTP responses (e.g., 'private_ip' → 400, 'oversized'
- * → 413, 'timeout' → 502).
- */
 export async function safeFetch(
   initialUrl: string,
   opts: SafeFetchOptions,
@@ -307,18 +231,10 @@ export async function safeFetch(
       throw new SafeFetchError("redirect_loop", `Redirect loop detected at ${urlKey}`);
     }
     visited.add(urlKey);
-
-    // (1) Per-hop URL validation. The allowlist check runs here so a
-    // redirect to a non-allowlisted host fails on the next iteration.
     opts.validateUrl(currentUrl);
-
-    // (2) Per-hop DNS lookup with private-IP rejection.
     const resolvedIp = await resolvePublicIp(currentUrl.hostname);
-
-    // (3) Single HTTP hop to the resolved IP.
     const resp = await singleHop(currentUrl, resolvedIp, timeoutMs, opts.maxBytes);
 
-    // (4) Redirect handling. Manual, with full re-validation next loop.
     if (resp.status >= 300 && resp.status < 400 && resp.headers.location) {
       if (hop >= MAX_REDIRECTS) {
         throw new SafeFetchError("too_many_redirects", `Exceeded ${MAX_REDIRECTS} redirects`);
@@ -342,7 +258,6 @@ export async function safeFetch(
       continue;
     }
 
-    // (5) Terminal response — return to caller.
     return {
       ok: resp.status >= 200 && resp.status < 300,
       status: resp.status,
@@ -353,7 +268,5 @@ export async function safeFetch(
     };
   }
 
-  // Loop fall-through is unreachable; the redirect branch either
-  // continues or throws. This catch is for the type-checker.
   throw new SafeFetchError("too_many_redirects", `Exceeded ${MAX_REDIRECTS} redirects`);
 }

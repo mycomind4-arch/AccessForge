@@ -10,6 +10,7 @@ services:
       DB_PATH: /app/apps/api/data/audit.db
       REMEDIATION_ENABLED: "false"
       AUTH_REQUIRE_LOGIN: ${AUTH_REQUIRE_LOGIN:-false}
+      ALLOW_ANONYMOUS_ACCESS: ${ALLOW_ANONYMOUS_ACCESS:-false}
       ALLOWED_DOMAINS: ${ALLOWED_DOMAINS:-}
       JWT_SECRET: ${JWT_SECRET:-}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
