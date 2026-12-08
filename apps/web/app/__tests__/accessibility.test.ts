@@ -248,6 +248,11 @@ describe("DropZone Accessibility", () => {
     const dropArea = wrapper.find('[class*="cursor-pointer"]');
     expect(dropArea.exists()).toBe(true);
   });
+
+  it("displays the configured maximum file count", () => {
+    const wrapper = mount(DropZone);
+    expect(wrapper.text()).toContain("up to 3 files, max 15 MB each");
+  });
 });
 
 describe("ScoreCard Accessibility", () => {
