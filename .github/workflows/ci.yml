@@ -5,19 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: Lint, typecheck, build, test
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # pnpm major pinned to match this repo's pnpm-lock.yaml
-      # (lockfileVersion: '9.0', produced by locally-installed pnpm 10.x).
-      # No `packageManager` field is added to package.json for this — that
-      # field changes local corepack behavior for every contributor, which
-      # is a bigger change than this CI-only pin needs.
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
@@ -41,8 +44,6 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # Exercises the real production command. This catches invalid Node
-      # package-import mappings that typecheck/build alone cannot detect.
       - name: Production API startup smoke test
         run: |
           pnpm --filter api start > /tmp/accessforge-api.log 2>&1 &
@@ -61,13 +62,8 @@ jobs:
           cat /tmp/accessforge-api.log
           exit 1
 
-      # integration.test.ts runs the real qpdf → pdfjs → scorer pipeline on
-      # fixture PDFs (its header documents the qpdf prerequisite). Java is
-      # NOT needed — the remediation worker is mocked. ubuntu-latest's qpdf
-      # is 11.x (JSON v2), which the parser explicitly supports alongside v1.
       - name: Install qpdf
         run: sudo apt-get update -q && sudo apt-get install -y -q qpdf && qpdf --version
 
-      # Runs all three suites (api, web, cli) via scripts/test.ts.
       - name: Test
         run: pnpm test

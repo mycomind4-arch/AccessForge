@@ -18,8 +18,23 @@ import { runCleanup, startCleanupInterval } from "./services/remediationCleanup.
 // Import db to trigger table creation on startup
 import "./db/sqlite.js";
 import { validateMailConfig } from "./mailer.js";
-import { checkAuthConfig } from "./services/authConfig.js";
+import { checkAuthConfig, checkProductionAccessConfig } from "./services/authConfig.js";
 import { ANALYSIS, AUTH, DEPLOY } from "#config";
+
+const isProduction = process.env.NODE_ENV === "production";
+
+// Refuse to expose the anonymous API accidentally in production. Anonymous
+// mode remains available only as an explicit opt-in for a single-tenant
+// deployment protected by a trusted upstream access-control layer.
+const productionAccessError = checkProductionAccessConfig({
+  nodeEnv: process.env.NODE_ENV,
+  requireLogin: AUTH.REQUIRE_LOGIN,
+  allowAnonymousAccess: process.env.ALLOW_ANONYMOUS_ACCESS === "true",
+});
+if (productionAccessError) {
+  console.error(`[API] Refusing to start: ${productionAccessError}`);
+  process.exit(1);
+}
 
 // Validate email + auth-secret config before starting — only needed when
 // auth requires OTP emails and JWT sessions. Fail closed: a missing/default
@@ -35,9 +50,8 @@ if (AUTH.REQUIRE_LOGIN) {
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5103;
-const isProduction = process.env.NODE_ENV === "production";
 
-// Trust proxy — behind nginx in production, behind Nuxt proxy in development
+// Trust proxy — exactly one trusted reverse proxy is expected in production.
 app.set("trust proxy", 1);
 
 // Security headers
@@ -128,15 +142,8 @@ const server = app.listen(PORT, () => {
   console.log(`[API] Environment: ${process.env.NODE_ENV || "development"}`);
 });
 
-// Process-level safety nets. Without these, an unhandled rejection anywhere
-// in the process (a stray promise in a route handler, a background job, a
-// dependency) crashes the process with Node's default handler — or, worse,
-// is silently swallowed depending on Node version/flags — with no
-// application-level log line. A genuinely uncaught exception means the
-// process is in an unknown state, so that case fails fast instead: stop
-// accepting new connections, let in-flight responses drain, then exit. The
-// timer guarantees the process still exits even if `server.close()`'s
-// callback never fires (e.g. a connection that never ends).
+// Process-level safety nets. An uncaught exception leaves process state
+// unknown, so stop accepting requests and exit after allowing a short drain.
 process.on("unhandledRejection", (reason) => {
   console.error("[API] Unhandled rejection:", reason);
 });
